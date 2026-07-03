@@ -127,6 +127,16 @@ void Application::processKeyPressedEvent(const sf::Event::KeyPressed &key)
         }
     }
 
+    if(key.shift)
+    {
+        if(!isAccelerating)
+        {
+            previousSpeedMultiplier = speedMultiplier;
+            isAccelerating = true;
+            cycleSpeedPreset(2);
+        }
+    }
+
     switch(key.code)
     {
         case sf::Keyboard::Key::F1:
@@ -199,6 +209,15 @@ void Application::processKeyPressedEvent(const sf::Event::KeyPressed &key)
 
 void Application::processKeyReleasedEvent(const sf::Event::KeyReleased &key)
 {
+    if(!key.shift)
+    {
+        if(isAccelerating)
+        {
+            setSpeedMultiplier(previousSpeedMultiplier);
+            isAccelerating = false;
+        }
+    }
+
     std::optional<Gamepad::Button> button = convertSFMLKeyboardKey(key.code);
     if(button.has_value())
         keyboardButtonStates[static_cast<u32>(button.value())] = false;
@@ -254,7 +273,7 @@ void Application::cycleSpeedPreset(int direction)
     auto current = std::find(SpeedPresets.begin(), SpeedPresets.end(), speedMultiplier);
     auto currentIndex = (current != SpeedPresets.end()) ? std::distance(SpeedPresets.begin(), current) : SpeedPresets.size() / 2;
 
-    auto newIndex = std::clamp<std::ptrdiff_t>(currentIndex + direction, 0, static_cast<std::ptrdiff_t>(SpeedPresets.size()) - 1);
+    auto newIndex = std::clamp<s64>(currentIndex + direction, 0, static_cast<s64>(SpeedPresets.size()) - 1);
     setSpeedMultiplier(SpeedPresets[static_cast<std::size_t>(newIndex)]);
 }
 

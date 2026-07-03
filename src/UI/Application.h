@@ -76,6 +76,9 @@ private:
     double frameTimeAccumulator = 0.0;
     float speedMultiplier = 1.0f;
 
+    float previousSpeedMultiplier = 1.0f;
+    bool isAccelerating = false;
+
     u32 windowWidth = 640u;
     u32 windowHeight = 576u;
     sf::State windowState = sf::State::Windowed;

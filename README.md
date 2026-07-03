@@ -97,6 +97,7 @@ Other shortcuts:
 | `F5`                  | Pause/resume emulation                    |
 | `+` / `-` (numpad)    | Cycle through speed presets (0.125x to 8x)|
 | `=`                   | Reset speed to 1x                         |
+| `Shift`               | While pressed, multiply speed by 2        |
 | `Ctrl+S`              | Quick-save state                          |
 | `Ctrl+L`              | Quick-load state                          |
 
