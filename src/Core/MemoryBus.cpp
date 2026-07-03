@@ -76,8 +76,8 @@ u8 MemoryBus::read(u16 address) const
     }
     else if(address < 0xFE00)
     {
-        //Reserved Echo RAM
-        Log::print(LogLevel::Error, std::format("Unsupported bus reading (0x{:4X}).", address));
+        //Echo RAM - mirror of WRAM (0xC000 - 0xDDFF)
+        return readWRAM(address - 0x2000);
     }
     else if(address < 0xFEA0)
     {
@@ -147,8 +147,8 @@ void MemoryBus::write(u16 address, u8 value)
     }
     else if(address < 0xFE00)
     {
-        //Reserved Echo RAM
-        Log::print(LogLevel::Error, std::format("Unsupported bus writing (0x{:4X}).", address));
+        //Echo RAM - mirror of WRAM (0xC000 - 0xDDFF)
+        writeWRAM(address - 0x2000, value);
     }
     else if(address < 0xFEA0)
     {
@@ -459,7 +459,8 @@ void MemoryBus::dumpMemory(std::array<u8, 0x10000>& buffer) const
 
     std::copy(WRAM.begin(), WRAM.end(), buffer.begin() + 0xC000);
 
-    std::fill(buffer.begin() + 0xE000, buffer.begin() + 0xFE00, u8{0});
+    //Echo RAM - mirror of WRAM (0xC000 - 0xDDFF)
+    std::copy(WRAM.begin(), WRAM.begin() + 0x1E00, buffer.begin() + 0xE000);
 
     const u8* oamBytes = reinterpret_cast<const u8*>(OAM.data());
     std::copy(oamBytes, oamBytes + 0xA0, buffer.begin() + 0xFE00);
