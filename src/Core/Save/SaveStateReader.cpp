@@ -2,8 +2,8 @@
 
 #include <cstring>
 
-SaveStateReader::SaveStateReader(std::vector<u8> data)
-    : buffer(std::move(data))
+SaveStateReader::SaveStateReader(const std::vector<u8>& data)
+    : buffer(data)
 {
 }
 

@@ -187,6 +187,11 @@ void Application::processKeyPressedEvent(const sf::Event::KeyPressed &key)
                 emulator.toggleBreakpoint(emulator.getCPU().getRegisters().PC);
             break;
         }
+        case sf::Keyboard::Key::R:
+        {
+            isRewinding = true;
+            break;
+        }
         case sf::Keyboard::Key::F10:
         {
             if(emulator.isROMLoaded())
@@ -216,6 +221,12 @@ void Application::processKeyReleasedEvent(const sf::Event::KeyReleased &key)
             setSpeedMultiplier(previousSpeedMultiplier);
             isAccelerating = false;
         }
+    }
+
+    if(key.code == sf::Keyboard::Key::R)
+    {
+        isRewinding = false;
+        notificationManager.clearPersistentNotification("rewind");
     }
 
     std::optional<Gamepad::Button> button = convertSFMLKeyboardKey(key.code);
@@ -279,7 +290,19 @@ void Application::cycleSpeedPreset(int direction)
 
 void Application::updateEmulation(sf::Time deltaTime)
 {
-    if(!emulator.isROMLoaded() || emulator.isPaused())
+    if(!emulator.isROMLoaded())
+    {
+        frameTimeAccumulator = 0.0;
+        return;
+    }
+
+    if(isRewinding)
+    {
+        updateRewind(deltaTime);
+        return;
+    }
+
+    if(emulator.isPaused())
     {
         frameTimeAccumulator = 0.0;
         return;
@@ -296,6 +319,25 @@ void Application::updateEmulation(sf::Time deltaTime)
         audioRingBuffer.push(emulator.drainAudioSamples());
         frameTimeAccumulator -= GameBoyEmulator::SecondsPerFrame;
     }
+}
+
+void Application::updateRewind(sf::Time deltaTime)
+{
+    constexpr double secondsPerSnapshot = GameBoyEmulator::SecondsPerFrame * GameBoyEmulator::RewindSnapshotIntervalFrames;
+
+    double maxRealDeltaSeconds = secondsPerSnapshot * MaxAccumulatedFrames;
+    double realDeltaSeconds = std::min(static_cast<double>(deltaTime.asSeconds()), maxRealDeltaSeconds);
+
+    frameTimeAccumulator += realDeltaSeconds * speedMultiplier;
+
+    while(frameTimeAccumulator >= secondsPerSnapshot)
+    {
+        frameTimeAccumulator -= secondsPerSnapshot;
+        if(!emulator.rewindStep())
+            break;
+    }
+
+    notificationManager.setPersistentNotification("rewind", std::format("Rewind: {} frames left", emulator.getRemainingRewindFrames()));
 }
 
 void Application::update(sf::Time deltaTime)
@@ -367,6 +409,10 @@ void Application::drawMenuBar()
 
                 ImGui::EndMenu();
             }
+
+            bool rewindEnabled = emulator.isRewindEnabled();
+            if(ImGui::MenuItem("Rewind (hold R)", nullptr, &rewindEnabled))
+                emulator.setRewindEnabled(rewindEnabled);
 
             ImGui::EndMenu();
         }

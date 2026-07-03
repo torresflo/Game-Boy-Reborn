@@ -1,5 +1,6 @@
 #include "GameBoyEmulator.h"
 
+#include <algorithm>
 #include <array>
 #include <cstring>
 #include <filesystem>
@@ -42,6 +43,7 @@ bool GameBoyEmulator::loadROM(std::string path)
     paused = false;
 
     breakpoints.clear();
+    clearRewindHistory();
 
     return true;
 }
@@ -58,6 +60,8 @@ void GameBoyEmulator::stepOneFrame()
             break;
         }
     }
+
+    captureRewindSnapshot();
 }
 
 void GameBoyEmulator::stepOneInstruction()
@@ -70,11 +74,8 @@ bool GameBoyEmulator::saveRAM() const
     return cartridge.saveRAM();
 }
 
-bool GameBoyEmulator::saveState(const std::string& path) const
+void GameBoyEmulator::serializeInto(std::vector<u8>& out) const
 {
-    if(!romLoaded)
-        return false;
-
     SaveStateHeader header{};
     header.magic = SaveStateMagic;
     header.formatVersion = SaveStateFormatVersion;
@@ -83,6 +84,7 @@ bool GameBoyEmulator::saveState(const std::string& path) const
     header.globalChecksum = cartridge.getHeader().globalChecksum;
 
     SaveStateWriter writer;
+    writer.adoptBuffer(std::move(out));
     writer.write(header);
 
     CPU.serialize(writer);
@@ -92,6 +94,65 @@ bool GameBoyEmulator::saveState(const std::string& path) const
     cartridge.serialize(writer);
     gamepad.serialize(writer);
 
+    out = writer.takeBuffer();
+}
+
+std::vector<u8> GameBoyEmulator::serializeToBuffer() const
+{
+    std::vector<u8> buffer;
+    serializeInto(buffer);
+    return buffer;
+}
+
+bool GameBoyEmulator::deserializeFromBuffer(const std::vector<u8>& buffer)
+{
+    SaveStateReader reader(buffer);
+
+    SaveStateHeader header{};
+    if(!reader.read(header))
+    {
+        Log::print(LogLevel::Error, "Save state data is truncated");
+        return false;
+    }
+
+    if(header.magic != SaveStateMagic)
+    {
+        Log::print(LogLevel::Error, "Not a valid save state");
+        return false;
+    }
+
+    if(header.formatVersion != SaveStateFormatVersion)
+    {
+        Log::print(LogLevel::Error, "Save state format version mismatch");
+        return false;
+    }
+
+    const CartridgeHeader& currentHeader = cartridge.getHeader();
+    if(std::memcmp(header.title, currentHeader.title, sizeof(header.title)) != 0
+        || header.headerChecksum != currentHeader.headerChecksum
+        || header.globalChecksum != currentHeader.globalChecksum)
+    {
+        Log::print(LogLevel::Error, "Save state does not match the currently loaded ROM");
+        return false;
+    }
+
+    CPU.deserialize(reader);
+    bus.deserialize(reader);
+    PPU.deserialize(reader);
+    APU.deserialize(reader);
+    cartridge.deserialize(reader);
+    gamepad.deserialize(reader);
+
+    return true;
+}
+
+bool GameBoyEmulator::saveState(const std::string& path) const
+{
+    if(!romLoaded)
+        return false;
+
+    std::vector<u8> buffer = serializeToBuffer();
+
     std::ofstream file(path, std::ios::binary);
     if(!file.is_open())
     {
@@ -99,7 +160,6 @@ bool GameBoyEmulator::saveState(const std::string& path) const
         return false;
     }
 
-    const std::vector<u8>& buffer = writer.getBuffer();
     file.write(reinterpret_cast<const char*>(buffer.data()), buffer.size());
     Log::print(LogLevel::Info, "Saved state to: ", path);
     return true;
@@ -128,45 +188,68 @@ bool GameBoyEmulator::loadState(const std::string& path)
     file.read(reinterpret_cast<char*>(buffer.data()), fileSize);
     file.close();
 
-    SaveStateReader reader(std::move(buffer));
-
-    SaveStateHeader header{};
-    if(!reader.read(header))
+    if(!deserializeFromBuffer(buffer))
     {
-        Log::print(LogLevel::Error, "Save state file is truncated: ", path);
+        Log::print(LogLevel::Error, "Failed to load state from: ", path);
         return false;
     }
 
-    if(header.magic != SaveStateMagic)
-    {
-        Log::print(LogLevel::Error, "Not a valid save state file: ", path);
-        return false;
-    }
-
-    if(header.formatVersion != SaveStateFormatVersion)
-    {
-        Log::print(LogLevel::Error, "Save state format version mismatch: ", path);
-        return false;
-    }
-
-    const CartridgeHeader& currentHeader = cartridge.getHeader();
-    if(std::memcmp(header.title, currentHeader.title, sizeof(header.title)) != 0
-        || header.headerChecksum != currentHeader.headerChecksum
-        || header.globalChecksum != currentHeader.globalChecksum)
-    {
-        Log::print(LogLevel::Error, "Save state does not match the currently loaded ROM: ", path);
-        return false;
-    }
-
-    CPU.deserialize(reader);
-    bus.deserialize(reader);
-    PPU.deserialize(reader);
-    APU.deserialize(reader);
-    cartridge.deserialize(reader);
-    gamepad.deserialize(reader);
-
+    clearRewindHistory();
     Log::print(LogLevel::Info, "Loaded state from: ", path);
     return true;
+}
+
+void GameBoyEmulator::captureRewindSnapshot()
+{
+    if(!rewindEnabled || !romLoaded)
+        return;
+
+    ++rewindFrameCounter;
+    if(rewindFrameCounter < RewindSnapshotIntervalFrames)
+        return;
+    rewindFrameCounter = 0;
+
+    if(rewindSnapshots.size() != RewindMaxSnapshots)
+        rewindSnapshots.resize(RewindMaxSnapshots);
+
+    serializeInto(rewindSnapshots[rewindWriteIndex]);
+    rewindWriteIndex = (rewindWriteIndex + 1) % RewindMaxSnapshots;
+    rewindCount = std::min(rewindCount + 1, RewindMaxSnapshots);
+}
+
+bool GameBoyEmulator::rewindStep()
+{
+    if(rewindCount == 0)
+        return false;
+
+    rewindWriteIndex = (rewindWriteIndex + RewindMaxSnapshots - 1) % RewindMaxSnapshots;
+    --rewindCount;
+    deserializeFromBuffer(rewindSnapshots[rewindWriteIndex]);
+    return true;
+}
+
+void GameBoyEmulator::clearRewindHistory()
+{
+    rewindCount = 0;
+    rewindWriteIndex = 0;
+    rewindFrameCounter = 0;
+}
+
+void GameBoyEmulator::setRewindEnabled(bool value)
+{
+    rewindEnabled = value;
+    if(!rewindEnabled)
+        clearRewindHistory();
+}
+
+bool GameBoyEmulator::isRewindEnabled() const
+{
+    return rewindEnabled;
+}
+
+u32 GameBoyEmulator::getRemainingRewindFrames() const
+{
+    return rewindCount * RewindSnapshotIntervalFrames;
 }
 
 std::string GameBoyEmulator::getQuickSaveStatePath() const

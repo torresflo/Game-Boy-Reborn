@@ -10,7 +10,7 @@
 class SaveStateReader
 {
 public:
-    explicit SaveStateReader(std::vector<u8> data);
+    explicit SaveStateReader(const std::vector<u8>& data);
 
     template<typename T>
     bool read(T& outValue)
@@ -50,6 +50,6 @@ public:
 private:
     bool readBytes(u8* destination, size_t size);
 
-    std::vector<u8> buffer;
+    const std::vector<u8>& buffer;
     size_t offset = 0;
 };

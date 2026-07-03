@@ -19,6 +19,8 @@ public:
     static constexpr u32 CyclesPerFrame = 70224; // LinesPerFrame * TicksPerLine, ie. ClockFrequencyHz / 59.7275 Hz.
     static constexpr double SecondsPerFrame = static_cast<double>(CyclesPerFrame) / ClockFrequencyHz;
 
+    static constexpr u32 RewindSnapshotIntervalFrames = 6;
+
     bool loadROM(std::string path);
     void stepOneFrame();
     void stepOneInstruction();
@@ -30,6 +32,11 @@ public:
     std::string getQuickSaveStatePath() const;
     bool quickSaveState() const;
     bool quickLoadState();
+
+    bool rewindStep();
+    void setRewindEnabled(bool value);
+    bool isRewindEnabled() const;
+    u32 getRemainingRewindFrames() const;
 
     bool isROMLoaded() const;
     bool isPaused() const;
@@ -51,6 +58,15 @@ public:
     std::vector<s16> drainAudioSamples();
 
 private:
+    static constexpr u32 RewindMaxSnapshots = 300;
+
+    void serializeInto(std::vector<u8>& out) const;
+    std::vector<u8> serializeToBuffer() const;
+    bool deserializeFromBuffer(const std::vector<u8>& buffer);
+
+    void captureRewindSnapshot();
+    void clearRewindHistory();
+
     Cartridge cartridge;
     CentralProcessingUnit CPU;
     MemoryBus bus;
@@ -62,4 +78,10 @@ private:
     bool paused = false;
 
     std::set<u16> breakpoints;
+
+    std::vector<std::vector<u8>> rewindSnapshots;
+    u32 rewindWriteIndex = 0;
+    u32 rewindCount = 0;
+    u32 rewindFrameCounter = 0;
+    bool rewindEnabled = true;
 };

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <deque>
+#include <map>
 #include <string>
 
 #include <SFML/Graphics.hpp>
@@ -17,6 +18,9 @@ class NotificationManager
 {
 public:
     void push(NotificationLevel level, std::string message);
+
+    void setPersistentNotification(const std::string& key, std::string message);
+    void clearPersistentNotification(const std::string& key);
 
     void update(sf::Time deltaTime);
     void draw(const sf::RenderWindow& window, float topOffset) const;
@@ -35,5 +39,6 @@ private:
     static constexpr std::size_t MaxVisibleNotifications = 5;
 
     std::deque<ActiveNotification> activeNotifications;
+    std::map<std::string, std::string> persistentNotifications;
     u64 nextId = 0;
 };

@@ -32,6 +32,16 @@ void NotificationManager::push(NotificationLevel level, std::string message)
     activeNotifications.push_back({level, std::move(message), DisplayDurationSeconds, nextId++});
 }
 
+void NotificationManager::setPersistentNotification(const std::string& key, std::string message)
+{
+    persistentNotifications[key] = std::move(message);
+}
+
+void NotificationManager::clearPersistentNotification(const std::string& key)
+{
+    persistentNotifications.erase(key);
+}
+
 void NotificationManager::update(sf::Time deltaTime)
 {
     for(ActiveNotification& notification : activeNotifications)
@@ -42,20 +52,20 @@ void NotificationManager::update(sf::Time deltaTime)
 
 void NotificationManager::draw(const sf::RenderWindow& window, float topOffset) const
 {
-    if(activeNotifications.empty())
+    if(activeNotifications.empty() && persistentNotifications.empty())
         return;
 
     ImGui::SFML::SetCurrentWindow(window);
 
     sf::Vector2u windowSize = window.getSize();
     constexpr float margin = 10.f;
-    float cursorY = topOffset + margin;
 
+    float rightCursorY = topOffset + margin;
     for(auto it = activeNotifications.rbegin(); it != activeNotifications.rend(); ++it)
     {
         float alpha = (it->remainingSeconds < FadeOutDurationSeconds) ? std::clamp(it->remainingSeconds / FadeOutDurationSeconds, 0.f, 1.f) : 1.f;
 
-        ImGui::SetNextWindowPos(ImVec2(static_cast<float>(windowSize.x) - margin, cursorY), ImGuiCond_Always, ImVec2(1.f, 0.f));
+        ImGui::SetNextWindowPos(ImVec2(static_cast<float>(windowSize.x) - margin, rightCursorY), ImGuiCond_Always, ImVec2(1.f, 0.f));
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0.85f * alpha);
 
         ImGui::Begin(std::format("##Notification{}", it->id).c_str(), nullptr, NotificationWindowFlags);
@@ -67,7 +77,21 @@ void NotificationManager::draw(const sf::RenderWindow& window, float topOffset) 
         ImGui::PopStyleColor();
         ImGui::PopStyleVar();
 
-        cursorY += ImGui::GetWindowSize().y + margin;
+        rightCursorY += ImGui::GetWindowSize().y + margin;
+        ImGui::End();
+    }
+
+    float leftCursorY = topOffset + margin;
+    for(const auto& [key, message] : persistentNotifications)
+    {
+        ImGui::SetNextWindowPos(ImVec2(margin, leftCursorY), ImGuiCond_Always, ImVec2(0.f, 0.f));
+        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0.85f);
+
+        ImGui::Begin(std::format("##Persistent{}", key).c_str(), nullptr, NotificationWindowFlags);
+        ImGui::TextUnformatted(message.c_str());
+        ImGui::PopStyleVar();
+
+        leftCursorY += ImGui::GetWindowSize().y + margin;
         ImGui::End();
     }
 }

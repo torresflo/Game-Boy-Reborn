@@ -35,10 +35,12 @@ public:
             write(value);
     }
 
-    // Takes a copy since std::queue exposes no iteration; the caller's queue is left untouched.
     void writeQueue(std::queue<u32> values);
 
     const std::vector<u8>& getBuffer() const;
+
+    void adoptBuffer(std::vector<u8>&& external);
+    std::vector<u8> takeBuffer();
 
 private:
     void appendBytes(const u8* data, size_t size);

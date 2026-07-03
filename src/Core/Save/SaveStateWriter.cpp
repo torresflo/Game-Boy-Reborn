@@ -21,6 +21,17 @@ const std::vector<u8>& SaveStateWriter::getBuffer() const
     return buffer;
 }
 
+void SaveStateWriter::adoptBuffer(std::vector<u8>&& external)
+{
+    buffer = std::move(external);
+    buffer.clear();
+}
+
+std::vector<u8> SaveStateWriter::takeBuffer()
+{
+    return std::move(buffer);
+}
+
 void SaveStateWriter::appendBytes(const u8* data, size_t size)
 {
     buffer.insert(buffer.end(), data, data + size);

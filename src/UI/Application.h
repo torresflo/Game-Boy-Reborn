@@ -43,6 +43,7 @@ private:
     void setSpeedMultiplier(float multiplier);
     void cycleSpeedPreset(int direction);
     void updateEmulation(sf::Time deltaTime);
+    void updateRewind(sf::Time deltaTime);
     void update(sf::Time deltaTime);
     void render();
     void drawMenuBar();
@@ -78,6 +79,7 @@ private:
 
     float previousSpeedMultiplier = 1.0f;
     bool isAccelerating = false;
+    bool isRewinding = false;
 
     u32 windowWidth = 640u;
     u32 windowHeight = 576u;
