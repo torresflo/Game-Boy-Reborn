@@ -1,7 +1,6 @@
 include(FetchContent)
-# doctest's own CMakeLists.txt declares a cmake_minimum_required older than
-# what this CMake version still supports; tell FetchContent to treat it as
-# this version instead of failing the configure step.
+# doctest's own CMakeLists.txt declares a cmake_minimum_required older than what this CMake version still supports
+# Tell FetchContent to treat it as this version instead of failing the configure step.
 set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
 FetchContent_Declare(
     doctest
@@ -17,11 +16,8 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(nlohmann_json)
 
-# SingleStepTests/sm83: external per-opcode JSON CPU test vectors (1000
-# randomized cases per opcode, covering every legal unprefixed and
-# CB-prefixed instruction). Large (several hundred MB), so it's gated behind
-# an option and fetched into the build directory only - never committed to
-# this repo.
+# SingleStepTests/sm83: external per-opcode JSON CPU test vectors (1000 randomized cases per opcode, covering every legal unprefixed and CB-prefixed instruction).
+# Large (several hundred MB), so it's gated behind an option and fetched into the build directory only
 option(GBR_ENABLE_JSON_CPU_TESTS "Fetch and run the SingleStepTests/sm83 external CPU test vectors" ON)
 set(GBR_JSON_CPU_TEST_CASE_LIMIT 100 CACHE STRING "Max test cases to run per opcode JSON file (each file has 1000)")
 
@@ -34,9 +30,8 @@ if(GBR_ENABLE_JSON_CPU_TESTS)
     )
     FetchContent_MakeAvailable(sm83_tests)
 
-    # The opcode JSON files live under v1/ as of this writing (e.g.
-    # v1/00.json, v1/cb 00.json); locate it by anchoring on a file that must
-    # exist so this keeps working if the repo's layout ever changes.
+    # The opcode JSON files live under v1/ as of this writing (e.g. v1/00.json, v1/cb 00.json)
+    # locate it by anchoring on a file that must exist so this keeps working if the repo's layout ever changes.
     file(GLOB_RECURSE SM83_OPCODE_00_ANCHOR "${sm83_tests_SOURCE_DIR}/*00.json")
     if(SM83_OPCODE_00_ANCHOR)
         list(GET SM83_OPCODE_00_ANCHOR 0 SM83_OPCODE_00_ANCHOR)
@@ -53,6 +48,10 @@ target_include_directories(Game-Boy-Reborn-Tests PRIVATE ".")
 target_link_libraries(Game-Boy-Reborn-Tests PRIVATE GameBoyCore doctest::doctest nlohmann_json::nlohmann_json)
 target_compile_features(Game-Boy-Reborn-Tests PUBLIC cxx_std_20)
 target_compile_options(Game-Boy-Reborn-Tests PRIVATE ${GBR_WARNING_OPTIONS})
+if(MSVC)
+    # doctest.h specializes std::tuple, which newer MSVC flags as C5285 (the standard forbids specializing it)
+    target_compile_options(Game-Boy-Reborn-Tests PRIVATE /wd5285)
+endif()
 
 if(SM83_TEST_DATA_DIR)
     target_compile_definitions(Game-Boy-Reborn-Tests PRIVATE
