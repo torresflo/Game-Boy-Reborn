@@ -52,6 +52,7 @@ add_executable(Game-Boy-Reborn-Tests ${TEST_SOURCES})
 target_include_directories(Game-Boy-Reborn-Tests PRIVATE ".")
 target_link_libraries(Game-Boy-Reborn-Tests PRIVATE GameBoyCore doctest::doctest nlohmann_json::nlohmann_json)
 target_compile_features(Game-Boy-Reborn-Tests PUBLIC cxx_std_20)
+target_compile_options(Game-Boy-Reborn-Tests PRIVATE ${GBR_WARNING_OPTIONS})
 
 if(SM83_TEST_DATA_DIR)
     target_compile_definitions(Game-Boy-Reborn-Tests PRIVATE

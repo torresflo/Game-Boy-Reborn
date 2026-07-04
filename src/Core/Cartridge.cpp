@@ -49,8 +49,10 @@ const std::vector<std::string> Cartridge::RomTypes =
 };
 
 // Avoid MSVC C4244 warning due to cast of keys
+#if defined(_MSC_VER)
 #pragma warning(push)
 #pragma warning(disable : 4244)
+#endif
 const std::map<u8, std::string> Cartridge::LicenceCodes =
 {
     {0x00, "None"},
@@ -115,7 +117,9 @@ const std::map<u8, std::string> Cartridge::LicenceCodes =
     {0x99, "Pack in soft"},
     {0xA4, "Konami (Yu-Gi-Oh!)"}
 };
+#if defined(_MSC_VER)
 #pragma warning(pop)
+#endif
 
 Cartridge::~Cartridge()
 {

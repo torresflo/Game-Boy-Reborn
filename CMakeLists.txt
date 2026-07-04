@@ -18,6 +18,7 @@ file (GLOB_RECURSE CORE_HEADERS CONFIGURE_DEPENDS "src/Core/*.h")
 add_library(GameBoyCore STATIC ${CORE_SOURCES})
 target_include_directories(GameBoyCore PUBLIC "src/Core")
 target_compile_features(GameBoyCore PUBLIC cxx_std_20)
+target_compile_options(GameBoyCore PRIVATE ${GBR_WARNING_OPTIONS})
 
 include(FetchContent)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
@@ -90,11 +91,14 @@ target_include_directories(GameBoyUI PUBLIC "src/UI")
 target_include_directories(GameBoyUI PUBLIC "${imgui_club_SOURCE_DIR}/imgui_memory_editor")
 target_link_libraries(GameBoyUI PUBLIC GameBoyCore ImGui-SFML ImGuiFileDialog SFML::Audio)
 target_compile_features(GameBoyUI PUBLIC cxx_std_20)
+target_compile_options(GameBoyUI PRIVATE ${GBR_WARNING_OPTIONS})
 
-# Create executable file
+# Create executable file. The WIN32 keyword selects the GUI subsystem (no console)
+# on Windows and is silently ignored on Linux/macOS.
 add_executable(${ProjectName} WIN32 "src/main.cpp")
 target_link_libraries(${ProjectName} PRIVATE GameBoyUI SFML::Main)
 target_compile_features(${ProjectName} PUBLIC cxx_std_20)
+target_compile_options(${ProjectName} PRIVATE ${GBR_WARNING_OPTIONS})
 
 message(STATUS "Sources: ${CORE_SOURCES}")
 

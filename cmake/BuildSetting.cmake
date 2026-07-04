@@ -19,16 +19,15 @@ message("[main] CMAKE_SYSTEM_PROCESSOR = " ${CMAKE_SYSTEM_PROCESSOR} ", BUILD_SY
 
 # Compile option
 set(CMAKE_C_STANDARD 99)
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
+
 if(MSVC)
     add_compile_options(/wd4819 /EHsc)	# ignore character code warning
-    set(CMAKE_C_FLAGS "/WX /W4")
-    set(CMAKE_CXX_FLAGS "${CMAKE_C_FLAGS}")
+    set(GBR_WARNING_OPTIONS /W4 /WX)
 else()
-    set(CMAKE_C_FLAGS "-Wall -Wextra -Wpedantic -Werror")
+    set(GBR_WARNING_OPTIONS -Wall -Wextra -Wpedantic -Werror)
     set(CMAKE_C_FLAGS_RELEASE "-O2 -DNDEBUG")
     set(CMAKE_C_FLAGS_DEBUG "-g3 -O0")
-    set(CMAKE_CXX_FLAGS "${CMAKE_C_FLAGS}")
     set(CMAKE_CXX_FLAGS_RELEASE ${CMAKE_C_FLAGS_RELEASE})
     set(CMAKE_CXX_FLAGS_DEBUG ${CMAKE_C_FLAGS_DEBUG})
     if (NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)

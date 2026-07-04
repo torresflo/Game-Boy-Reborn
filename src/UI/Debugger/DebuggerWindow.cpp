@@ -1,8 +1,10 @@
 #include "DebuggerWindow.h"
 
+#ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <Windows.h>
+#endif
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -18,7 +20,13 @@ void DebuggerWindow::onOpenRequested()
 {
     ToolWindow::onOpenRequested();
 
+#ifdef _WIN32
     ::ShowWindow(window->getNativeHandle(), SW_MAXIMIZE);
+#else
+    const sf::VideoMode desktop = sf::VideoMode::getDesktopMode();
+    window->setSize(desktop.size);
+    window->setPosition({0, 0});
+#endif
 
     // A fresh ImGui-SFML context is created every time this window (re)opens (see ToolWindow),
     // so docking has to be re-enabled and the ini path re-pointed each time too.
