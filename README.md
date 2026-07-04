@@ -13,6 +13,15 @@
     <br/>
     <strong>Runs on Windows, Linux and macOS.</strong>
     <br/>
+    <br/>
+        <a href="https://github.com/torresflo/Game-Boy-Reborn/actions/workflows/build.yml">
+            <img src="https://github.com/torresflo/Game-Boy-Reborn/actions/workflows/build.yml/badge.svg" alt="Build Status">
+        </a>
+        &nbsp;
+        <a href="https://github.com/torresflo/Game-Boy-Reborn/releases">
+            <img src="https://img.shields.io/github/v/release/torresflo/Game-Boy-Reborn" alt="Latest Release">
+        </a>
+    <br/>
     <a href="https://github.com/torresflo/Game-Boy-Reborn/issues">Report a bug or request a feature</a>
   </p>
 </p>
