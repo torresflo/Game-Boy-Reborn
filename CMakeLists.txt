@@ -23,10 +23,11 @@ target_compile_options(GameBoyCore PRIVATE ${GBR_WARNING_OPTIONS})
 include(FetchContent)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 
-# SFML: windowing, input, audio and pixel blit for the UI layer. The Network
-# module (and its libssh2/mbedtls dependencies, unused by this emulator) is
-# disabled - it doesn't build cleanly under this project's /W4 /WX.
+# SFML: windowing, input, audio and pixel blit for the UI layer.
+# The Network module (and its libssh2/mbedtls dependencies, unused by this emulator) is disabled
 set(SFML_BUILD_NETWORK OFF CACHE BOOL "" FORCE)
+# Build SFML's own dependencies (FreeType, HarfBuzz, Ogg/Vorbis/FLAC) from source on every platform.
+set(SFML_USE_SYSTEM_DEPS OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(
     SFML
     GIT_REPOSITORY https://github.com/SFML/SFML.git
@@ -93,10 +94,11 @@ target_link_libraries(GameBoyUI PUBLIC GameBoyCore ImGui-SFML ImGuiFileDialog SF
 target_compile_features(GameBoyUI PUBLIC cxx_std_20)
 target_compile_options(GameBoyUI PRIVATE ${GBR_WARNING_OPTIONS})
 
-# Create executable file. The WIN32 keyword selects the GUI subsystem (no console)
-# on Windows and is silently ignored on Linux/macOS.
+# Create executable file. The WIN32 keyword selects the GUI subsystem (no console) on Windows and is silently ignored on Linux/macOS.
 add_executable(${ProjectName} WIN32 "src/main.cpp")
-target_link_libraries(${ProjectName} PRIVATE GameBoyUI SFML::Main)
+# SFML::Main (the WinMain->main shim that pairs with the WIN32 subsystem above)
+# is only built by SFML on Windows; it doesn't exist on Linux/macOS.
+target_link_libraries(${ProjectName} PRIVATE GameBoyUI $<$<PLATFORM_ID:Windows>:SFML::Main>)
 target_compile_features(${ProjectName} PUBLIC cxx_std_20)
 target_compile_options(${ProjectName} PRIVATE ${GBR_WARNING_OPTIONS})
 
