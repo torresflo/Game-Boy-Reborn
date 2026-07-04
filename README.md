@@ -37,11 +37,11 @@
 
 ## Overview
 
-Game Boy Reborn aims to emulate the original DMG-01 Game Boy as faithfully as possible, down to per-cycle CPU and PPU timing. It provides an advanced and extensive debugger.
+Game Boy Reborn aims to emulate the original DMG-01 Game Boy as close as possible. It provides an advanced and extensive debugger.
 
 Current highlights:
 
-- **CPU**: full SM83 instruction set, verified against the [SingleStepTests/sm83](https://github.com/SingleStepTests/sm83) per-opcode test vectors.
+- **CPU**: full SM83 instruction set, verified with the [SingleStepTests/sm83](https://github.com/SingleStepTests/sm83) per-opcode test vectors.
 - **PPU**: background, window and sprite (OBJ) rendering to a 160x144 framebuffer.
 - **APU**: all 4 original sound channels (2 pulse, wave, noise) with the frame sequencer and mixer, resampled to 44100 Hz stereo output.
 - **Save states**: quick save/load (Ctrl+S/Ctrl+L) plus save to file/load from file dialogs.
@@ -52,13 +52,13 @@ Current highlights:
 - **Full built-in debugger**: a single Debugger window with everything you need to test and dissect any ROM:
     - Execution controls (pause/resume, step one instruction or one frame)
     - Address **breakpoints** that pause the emulator when the PC reaches them.
-    - Live panels for CPU/PPU registers, disassembly, stack, cartridge info, tile data, objects (sprites), background & window tilemaps, APU data, a full memory hex viewer (0x0000–0xFFFF), and the log.
+    - Live panels for CPU/PPU registers, disassembly, stack, cartridge info, tile data, objects (sprites), background & window tilemaps, APU, a full memory hex viewer (0x0000–0xFFFF), and the log.
 
 ![Debugger image](https://github.com/torresflo/Game-Boy-Reborn/blob/main/images/Debugger.png)
 
 ## ROM Compatibility
 
-The emulator targets original DMG cartridges. Game Boy Color-only titles are not supported, but Game Boy / Super Game Boy / GBC dual-mode cartridges run in their DMG mode.
+The emulator targets original DMG cartridges. Game Boy Color-only titles are not supported, but Game Boy / GBC dual-mode cartridges run in their DMG mode.
 
 Compatibility depends on the cartridge's Memory Bank Controller (MBC), declared in its header:
 
@@ -75,7 +75,7 @@ Compatibility depends on the cartridge's Memory Bank Controller (MBC), declared 
 | `0x22`                        | MBC7 (+Sensor, +Rumble, +RAM, +Battery)   | ❌ Not supported  |
 | `0xFE`–`0xFF`                 | HuC3 / HuC1                               | ❌ Not supported  |
 
-The detected cartridge type, ROM/RAM size and licensee are shown in the Cartridge Info panel of the in-app **Debug > Debugger** window, which is the quickest way to check why a given ROM refuses to load.
+The detected cartridge type, ROM/RAM size and licensee are shown in the Cartridge Info panel window (**Debug > Debugger**), which is the quickest way to check why a given ROM refuses to load.
 
 ## For Players
 
@@ -103,17 +103,17 @@ Other shortcuts:
 | `Ctrl+L`              | Quick-load state                          |
 | `R`                   | While pressed, rewind emulation           |
 
-Developer stepping/breakpoint shortcuts are listed under [Debugging tools](#debugging-tools).
+Shortcuts for developers are listed under [Debugging tools](#debugging-tools).
 
 ### Save States & Battery Saves
 
-- **Save states** snapshot the entire emulator (CPU, memory, PPU, APU, cartridge) so you can resume later. Use `Ctrl+S`/`Ctrl+L` for a quick slot, or `File > Save State As...` / `File > Load State...` to pick a file.
-- **Rewind**: hold `R` to play the game backwards through recent history (roughly the last **6 minutes**), then release `R` to resume forward play from that point. Rewind takes a lightweight in-memory snapshot every few frames and keeps them at multiple resolutions: the most recent ~15 seconds are stored in full detail, while older history is thinned into progressively coarser steps. So rewind naturally speeds up the further back you go. It can be toggled off from the **Emulation > Rewind** menu.
+- **Save states** snapshot the entire emulator so you can resume later. Use `Ctrl+S`/`Ctrl+L` for a quick slot, or `File > Save State As...` / `File > Load State...` to pick a file.
+- **Rewind**: hold `R` to play the game backwards through recent history (roughly the last **6 minutes**), then release `R` to resume play. Rewind takes a lightweight in-memory snapshot every few frames and keeps them at multiple resolutions: the most recent ~15 seconds are stored in full detail, while older history is thinned into progressively coarser steps. It can be toggled on and off from the **Emulation > Rewind** menu.
 - **Battery saves**: for cartridges with battery-backed RAM (most games that save progress on real hardware), the RAM is automatically written to a `.sav` file next to the ROM when the ROM changes or the emulator closes, and reloaded the next time you open that ROM.
 
 ### Getting ROMs
 
-Game Boy Reborn does not ship with, host, or link to any ROM files. To use the emulator you need your own legally-obtained ROM dumps (for example, from cartridges you own). The `roms/` folder in this repository is for local testing only.
+Game Boy Reborn does not ship with, host, or link to any ROM files. To use the emulator you need your own legally-obtained ROM dumps. The `roms/` folder in this repository is for local testing only.
 
 ## For Developers
 
@@ -175,16 +175,14 @@ ctest --test-dir build
 src/
   Core/   GameBoyCore   > emulation only (CPU, PPU, APU, memory bus, cartridge/MBCs)
   UI/     GameBoyUI     > SFML window, input and Dear ImGui debug widgets, links GameBoyCore
-  main.cpp              > entry point, constructs the Application run it
+  main.cpp              > entry point, constructs the Application and run it
 tests/                  > unit tests linked against GameBoyCore only
 docs/                   > hardware reference docs
 ```
 
-Each layer follows a consistent pattern: emulator-side state is exposed through small `const` accessors, and the UI layer reads them to draw widgets without owning emulation state itself.
-
 ### Debugging tools
 
-Game Boy Reborn ships with a full debugger so you can run **any ROM under inspection**: halt execution wherever you want, set address breakpoints, step forward one instruction or one whole frame at a time, and watch every part of the emulated hardware update live as you go. This makes it straightforward to see exactly what a game is doing and to track down bugs.
+Game Boy Reborn ships with a full debugger so you can run **any ROM under inspection**: halt execution wherever you want, set address breakpoints, step forward one instruction or one whole frame at a time, and watch every part of the emulated hardware update live as you go.
 
 All debug panels are shown together in a single window, opened from **Debug > Debugger**, docked in a default arrangement that you can freely drag, resize, or re-tab (the layout is remembered between sessions):
 
@@ -196,7 +194,7 @@ All debug panels are shown together in a single window, opened from **Debug > De
 | Stack                     | Live view of the stack contents around the current stack pointer (SP)                                                     |
 | Disassembly               | Scrollable list of upcoming instructions starting at the current PC, with a red marker on any line that has a breakpoint  |
 | Tile Data                 | Visual grid of all tiles currently in VRAM                                                                                |
-| Objects (sprites)         | State of the 40 OAM sprite entries                                                                                        |
+| Objects (sprites)         | State of the 40 OAM sprite objects                                                                                        |
 | Background & Window Map   | Full 256×256 BG or Window tilemap with a viewport overlay (SCX/SCY) and scroll/position register readouts                 |
 | APU Viewer                | Live state of all 4 sound channels (duty/envelope/sweep/wave RAM/LFSR) and the NR50/NR51/NR52 mixer                       |
 | Memory Viewer             | Hex viewer for the full 0x0000–0xFFFF address space                                                                       |
@@ -235,3 +233,4 @@ Hardware references used while building this emulator:
 - [The Cycle-Accurate Game Boy Docs](https://github.com/rockytriton/LLD_gbemu/raw/main/docs/The%20Cycle-Accurate%20Game%20Boy%20Docs.pdf)
 - [Game Boy CPU Technical Reference (gbctr)](https://github.com/rockytriton/LLD_gbemu/raw/main/docs/gbctr.pdf)
 - [SingleStepTests/sm83](https://github.com/SingleStepTests/sm83), per-opcode CPU test vectors used by the test suite
+- [Low Level Devel - Gameboy Emulator Tutorials](https://www.youtube.com/playlist?list=PLVxiWMqQvhg_yk4qy2cSC3457wZJga_e5)
