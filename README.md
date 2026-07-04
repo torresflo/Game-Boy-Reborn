@@ -11,7 +11,7 @@
     <br/>
     Comes with a complete, extensive and modulable <strong>debugger</strong>.
     <br/>
-    <strong>Windows only.</strong>
+    <strong>Runs on Windows, Linux and macOS.</strong>
     <br/>
     <a href="https://github.com/torresflo/Game-Boy-Reborn/issues">Report a bug or request a feature</a>
   </p>
@@ -119,9 +119,18 @@ Game Boy Reborn does not ship with, host, or link to any ROM files. To use the e
 
 ### Prerequisites
 
-- **Windows** (the only platform currently supported, via MSVC)
 - **CMake 3.28+**
-- **MSVC** (Visual Studio 2022 or later, with the "Desktop development with C++" workload)
+- A **C++20 compiler**:
+  - **Windows**: MSVC (Visual Studio 2022 or later, with the "Desktop development with C++" workload)
+  - **Linux**: GCC or Clang
+  - **macOS**: Clang (Xcode command-line tools)
+- **Linux only**: SFML is built from source and needs the system X11 / OpenGL / audio development packages. For example, on Debian/Ubuntu:
+
+  ```bash
+  sudo apt-get install libgl1-mesa-dev libx11-dev libxrandr-dev libxcursor-dev libxi-dev libudev-dev libfreetype-dev libflac-dev libvorbis-dev libogg-dev libopenal-dev
+  ```
+
+  macOS and Windows pull the equivalent system libraries automatically, so no extra packages are needed there.
 
 All other dependencies are fetched automatically by CMake's `FetchContent`, there is nothing to install manually:
 
