@@ -45,7 +45,7 @@ Current highlights:
 - **PPU**: background, window and sprite (OBJ) rendering to a 160x144 framebuffer.
 - **APU**: all 4 original sound channels (2 pulse, wave, noise) with the frame sequencer and mixer, resampled to 44100 Hz stereo output.
 - **Save states**: quick save/load (Ctrl+S/Ctrl+L) plus save to file/load from file dialogs.
-- **Rewind**: hold `R` to smoothly play the last ~30 seconds backwards, then release to resume.
+- **Rewind**: hold `R` to rewind through several minutes of recent play. The last ~15 seconds are in full detail, older history is progressively coarser (and faster) steps. Release `R` to resume.
 - **Battery-backed cartridge RAM**: saved next to the ROM as a `.sav` file.
 - **Input**: keyboard and gamepad (Xbox-style layout) support.
 - **Adjustable emulation speed**: from 0.125x up to 8x.
@@ -108,7 +108,7 @@ Developer stepping/breakpoint shortcuts are listed under [Debugging tools](#debu
 ### Save States & Battery Saves
 
 - **Save states** snapshot the entire emulator (CPU, memory, PPU, APU, cartridge) so you can resume later. Use `Ctrl+S`/`Ctrl+L` for a quick slot, or `File > Save State As...` / `File > Load State...` to pick a file.
-- **Rewind**: hold `R` to play the game backwards through recent history (about the last 30 seconds), release `R` to resume forward play from that point. Rewind works by taking a lightweight in-memory snapshot every few frames. It can be toggled off from the **Emulation > Rewind** menu.
+- **Rewind**: hold `R` to play the game backwards through recent history (roughly the last **6 minutes**), then release `R` to resume forward play from that point. Rewind takes a lightweight in-memory snapshot every few frames and keeps them at multiple resolutions: the most recent ~15 seconds are stored in full detail, while older history is thinned into progressively coarser steps. So rewind naturally speeds up the further back you go. It can be toggled off from the **Emulation > Rewind** menu.
 - **Battery saves**: for cartridges with battery-backed RAM (most games that save progress on real hardware), the RAM is automatically written to a `.sav` file next to the ROM when the ROM changes or the emulator closes, and reloaded the next time you open that ROM.
 
 ### Getting ROMs
