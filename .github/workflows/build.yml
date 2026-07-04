@@ -21,13 +21,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-
-      # SFML is built from source via FetchContent. Its own dependencies
-      # (FreeType, HarfBuzz, Ogg/Vorbis/FLAC) are bundled via SFML_USE_SYSTEM_DEPS=OFF,
-      # so only X11, OpenGL and udev are needed from the system on Linux.
-      # macOS pulls the equivalent system frameworks automatically.
-      # Windows needs nothing extra.
+        uses: actions/checkout@v7
       - name: Install SFML build dependencies (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -37,9 +31,9 @@ jobs:
             libx11-dev libxrandr-dev libxcursor-dev libxi-dev \
             libudev-dev
 
-      # Cache the FetchContent downloads/builds (SFML, ImGui, the sm83 test vectors, ...) so only the first-party sources rebuild on most runs.
+      # Cache the FetchContent downloads/builds so only the first-party sources rebuild on most runs.
       - name: Cache CMake dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: build/_deps
           key: deps-${{ matrix.os }}-${{ hashFiles('CMakeLists.txt', 'tests/CMakeLists.txt', 'cmake/**') }}
