@@ -1,0 +1,53 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows (MSVC)
+            os: windows-latest
+          - name: Linux (GCC)
+            os: ubuntu-latest
+          - name: macOS (Clang)
+            os: macos-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # SFML is built from source via FetchContent and needs the system X11 / OpenGL / audio development packages on Linux.
+      # macOS pulls the equivalent system frameworks automatically. 
+      # Windows needs nothing extra.
+      - name: Install SFML build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgl1-mesa-dev \
+            libx11-dev libxrandr-dev libxcursor-dev libxi-dev \
+            libudev-dev \
+            libfreetype-dev libflac-dev libvorbis-dev libogg-dev libopenal-dev
+
+      # Cache the FetchContent downloads/builds (SFML, ImGui, the sm83 test vectors, ...) so only the first-party sources rebuild on most runs.
+      - name: Cache CMake dependencies
+        uses: actions/cache@v4
+        with:
+          path: build/_deps
+          key: deps-${{ matrix.os }}-${{ hashFiles('CMakeLists.txt', 'tests/CMakeLists.txt', 'cmake/**') }}
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DGBR_ENABLE_JSON_CPU_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
