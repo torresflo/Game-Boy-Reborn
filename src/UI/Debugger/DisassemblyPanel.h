@@ -29,7 +29,6 @@ private:
     std::string formatOperands(const InstructionData& data, const MemoryBus& bus, u16 address) const;
     std::string formatCBInstruction(u8 cbByte) const;
 
-    bool followProgramCounter = true;
     u16 viewAddress = 0x0000;
 
     static constexpr int InstructionCount = 50;
