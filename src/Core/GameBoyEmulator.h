@@ -11,6 +11,7 @@
 #include "MemoryBus.h"
 #include "PixelProcessingUnit.h"
 #include "Gamepad.h"
+#include "RewindManager.h"
 
 class GameBoyEmulator
 {
@@ -19,7 +20,7 @@ public:
     static constexpr u32 CyclesPerFrame = 70224; // LinesPerFrame * TicksPerLine, ie. ClockFrequencyHz / 59.7275 Hz.
     static constexpr double SecondsPerFrame = static_cast<double>(CyclesPerFrame) / ClockFrequencyHz;
 
-    static constexpr u32 RewindSnapshotIntervalFrames = 6;
+    GameBoyEmulator();
 
     bool loadROM(std::string path);
     void stepOneFrame();
@@ -33,10 +34,7 @@ public:
     bool quickSaveState() const;
     bool quickLoadState();
 
-    bool rewindStep();
-    void setRewindEnabled(bool value);
-    bool isRewindEnabled() const;
-    u32 getRemainingRewindFrames() const;
+    RewindManager& getRewindManager();
 
     bool isROMLoaded() const;
     bool isPaused() const;
@@ -57,16 +55,11 @@ public:
 
     std::vector<s16> drainAudioSamples();
 
-private:
-    static constexpr u32 RewindMaxSnapshots = 300;
-
     void serializeInto(std::vector<u8>& out) const;
     std::vector<u8> serializeToBuffer() const;
     bool deserializeFromBuffer(const std::vector<u8>& buffer);
 
-    void captureRewindSnapshot();
-    void clearRewindHistory();
-
+private:
     Cartridge cartridge;
     CentralProcessingUnit CPU;
     MemoryBus bus;
@@ -79,9 +72,5 @@ private:
 
     std::set<u16> breakpoints;
 
-    std::vector<std::vector<u8>> rewindSnapshots;
-    u32 rewindWriteIndex = 0;
-    u32 rewindCount = 0;
-    u32 rewindFrameCounter = 0;
-    bool rewindEnabled = true;
+    RewindManager rewindManager;
 };

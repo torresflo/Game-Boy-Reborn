@@ -323,21 +323,8 @@ void Application::updateEmulation(sf::Time deltaTime)
 
 void Application::updateRewind(sf::Time deltaTime)
 {
-    constexpr double secondsPerSnapshot = GameBoyEmulator::SecondsPerFrame * GameBoyEmulator::RewindSnapshotIntervalFrames;
-
-    double maxRealDeltaSeconds = secondsPerSnapshot * MaxAccumulatedFrames;
-    double realDeltaSeconds = std::min(static_cast<double>(deltaTime.asSeconds()), maxRealDeltaSeconds);
-
-    frameTimeAccumulator += realDeltaSeconds * speedMultiplier;
-
-    while(frameTimeAccumulator >= secondsPerSnapshot)
-    {
-        frameTimeAccumulator -= secondsPerSnapshot;
-        if(!emulator.rewindStep())
-            break;
-    }
-
-    notificationManager.setPersistentNotification("rewind", std::format("Rewind: {} frames left", emulator.getRemainingRewindFrames()));
+    u32 remainingFrames = emulator.getRewindManager().rewind(deltaTime.asSeconds() * speedMultiplier);
+    notificationManager.setPersistentNotification("rewind", std::format("Rewind: {} frames left", remainingFrames));
 }
 
 void Application::update(sf::Time deltaTime)
@@ -410,9 +397,9 @@ void Application::drawMenuBar()
                 ImGui::EndMenu();
             }
 
-            bool rewindEnabled = emulator.isRewindEnabled();
+            bool rewindEnabled = emulator.getRewindManager().isEnabled();
             if(ImGui::MenuItem("Rewind (hold R)", nullptr, &rewindEnabled))
-                emulator.setRewindEnabled(rewindEnabled);
+                emulator.getRewindManager().setEnabled(rewindEnabled);
 
             ImGui::EndMenu();
         }

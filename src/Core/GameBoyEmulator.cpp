@@ -1,6 +1,5 @@
 #include "GameBoyEmulator.h"
 
-#include <algorithm>
 #include <array>
 #include <cstring>
 #include <filesystem>
@@ -26,6 +25,10 @@ namespace
     constexpr u32 SaveStateFormatVersion = 1;
 }
 
+GameBoyEmulator::GameBoyEmulator()
+    : rewindManager(*this)
+{}
+
 bool GameBoyEmulator::loadROM(std::string path)
 {
     if(!cartridge.loadROM(path))
@@ -43,7 +46,7 @@ bool GameBoyEmulator::loadROM(std::string path)
     paused = false;
 
     breakpoints.clear();
-    clearRewindHistory();
+    rewindManager.clear();
 
     return true;
 }
@@ -61,7 +64,7 @@ void GameBoyEmulator::stepOneFrame()
         }
     }
 
-    captureRewindSnapshot();
+    rewindManager.update();
 }
 
 void GameBoyEmulator::stepOneInstruction()
@@ -194,62 +197,14 @@ bool GameBoyEmulator::loadState(const std::string& path)
         return false;
     }
 
-    clearRewindHistory();
+    rewindManager.clear();
     Log::print(LogLevel::Info, "Loaded state from: ", path);
     return true;
 }
 
-void GameBoyEmulator::captureRewindSnapshot()
+RewindManager& GameBoyEmulator::getRewindManager()
 {
-    if(!rewindEnabled || !romLoaded)
-        return;
-
-    ++rewindFrameCounter;
-    if(rewindFrameCounter < RewindSnapshotIntervalFrames)
-        return;
-    rewindFrameCounter = 0;
-
-    if(rewindSnapshots.size() != RewindMaxSnapshots)
-        rewindSnapshots.resize(RewindMaxSnapshots);
-
-    serializeInto(rewindSnapshots[rewindWriteIndex]);
-    rewindWriteIndex = (rewindWriteIndex + 1) % RewindMaxSnapshots;
-    rewindCount = std::min(rewindCount + 1, RewindMaxSnapshots);
-}
-
-bool GameBoyEmulator::rewindStep()
-{
-    if(rewindCount == 0)
-        return false;
-
-    rewindWriteIndex = (rewindWriteIndex + RewindMaxSnapshots - 1) % RewindMaxSnapshots;
-    --rewindCount;
-    deserializeFromBuffer(rewindSnapshots[rewindWriteIndex]);
-    return true;
-}
-
-void GameBoyEmulator::clearRewindHistory()
-{
-    rewindCount = 0;
-    rewindWriteIndex = 0;
-    rewindFrameCounter = 0;
-}
-
-void GameBoyEmulator::setRewindEnabled(bool value)
-{
-    rewindEnabled = value;
-    if(!rewindEnabled)
-        clearRewindHistory();
-}
-
-bool GameBoyEmulator::isRewindEnabled() const
-{
-    return rewindEnabled;
-}
-
-u32 GameBoyEmulator::getRemainingRewindFrames() const
-{
-    return rewindCount * RewindSnapshotIntervalFrames;
+    return rewindManager;
 }
 
 std::string GameBoyEmulator::getQuickSaveStatePath() const
