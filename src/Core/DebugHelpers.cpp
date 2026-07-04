@@ -1,6 +1,7 @@
 #include "DebugHelpers.h"
 
 #include <chrono>
+#include <ctime>
 #include <format>
 #include <iostream>
 
@@ -34,6 +35,17 @@ void Log::clearHistory()
 
 std::string Log::getCurrentTimestamp()
 {
-    auto now = std::chrono::current_zone()->to_local(std::chrono::system_clock::now());
-    return std::format("{:%H:%M:%S}", std::chrono::floor<std::chrono::milliseconds>(now));
+    // std::chrono's timezone (current_zone/zoned_time) is a single portable expression, but it isn't available in Apple Clang's libc++ yet
+    std::chrono::system_clock::time_point now = std::chrono::system_clock::now();
+    std::time_t time = std::chrono::system_clock::to_time_t(now);
+    auto milliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()) % 1000;
+
+    std::tm localTime{};
+#ifdef _WIN32
+    localtime_s(&localTime, &time);
+#else
+    localtime_r(&time, &localTime);
+#endif
+
+    return std::format("{:02}:{:02}:{:02}.{:03}", localTime.tm_hour, localTime.tm_min, localTime.tm_sec, milliseconds.count());
 }
