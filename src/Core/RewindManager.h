@@ -30,11 +30,13 @@ private:
     static constexpr u32 PromotionRatio = 4;
     static constexpr u32 MaxAccumulatedSnapshots = 5;
 
-    static constexpr u32 tierIntervalFrames(u32 tierIndex);
+    static constexpr u32 getTierIntervalFrames(u32 tierIndex);
+    static constexpr double getSnapshotSecondsDuringRewind(u32 tierIndex);
 
     void capture();
     void insertIntoTier(u32 tierIndex, std::vector<u8>&& buffer);
-    bool rewindStep();
+    bool nextSnapshotTier(u32& tierIndex) const;
+    void consumeSnapshotFromTier(u32 tierIndex);
 
     std::vector<u8> acquireBuffer();
     void releaseBuffer(std::vector<u8>&& buffer);

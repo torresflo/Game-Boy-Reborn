@@ -10,12 +10,24 @@ RewindManager::RewindManager(GameBoyEmulator &emulator)
 {
 }
 
-constexpr u32 RewindManager::tierIntervalFrames(u32 tierIndex)
+constexpr u32 RewindManager::getTierIntervalFrames(u32 tierIndex)
 {
     u32 interval = BaseIntervalFrames;
     for(u32 i = 0; i < tierIndex; ++i)
         interval *= PromotionRatio;
     return interval;
+}
+
+constexpr double RewindManager::getSnapshotSecondsDuringRewind(u32 tierIndex)
+{
+    switch(tierIndex)
+    {
+        case 2:
+        case 3:
+            return 0.5; //Speed up the rewind but allows to stop it quite precisely
+        default:
+            return GameBoyEmulator::SecondsPerFrame * getTierIntervalFrames(tierIndex);
+    }
 }
 
 void RewindManager::update()
@@ -62,37 +74,48 @@ void RewindManager::insertIntoTier(u32 tierIndex, std::vector<u8> &&buffer)
 
 u32 RewindManager::rewind(double deltaSeconds)
 {
-    constexpr double secondsPerSnapshot = GameBoyEmulator::SecondsPerFrame * BaseIntervalFrames;
-    constexpr double maxAccumulatedSeconds = secondsPerSnapshot * MaxAccumulatedSnapshots;
+    constexpr double baseSecondsPerSnapshot = GameBoyEmulator::SecondsPerFrame * BaseIntervalFrames;
+    constexpr double maxAccumulatedSeconds = baseSecondsPerSnapshot * MaxAccumulatedSnapshots;
 
     accumulator += std::min(deltaSeconds, maxAccumulatedSeconds);
 
-    while(accumulator >= secondsPerSnapshot)
+    u32 tierIndex = 0;
+    while(nextSnapshotTier(tierIndex))
     {
-        accumulator -= secondsPerSnapshot;
-        if(!rewindStep())
+        const double snapshotSeconds = getSnapshotSecondsDuringRewind(tierIndex);
+        if(accumulator < snapshotSeconds)
             break;
+
+        accumulator -= snapshotSeconds;
+        consumeSnapshotFromTier(tierIndex);
     }
 
     return getNumberOfSavedFrames();
 }
 
-bool RewindManager::rewindStep()
+bool RewindManager::nextSnapshotTier(u32 &tierIndex) const
 {
-    for(std::deque<std::vector<u8>>& tier : tiers)
+    for(u32 i = 0; i < NumberOfTiers; ++i)
     {
-        if(tier.empty())
-            continue;
-
-        std::vector<u8> snapshot = std::move(tier.front());
-        tier.pop_front();
-
-        emulator.deserializeFromBuffer(snapshot);
-        releaseBuffer(std::move(snapshot));
-        return true;
+        if(!tiers[i].empty())
+        {
+            tierIndex = i;
+            return true;
+        }
     }
 
     return false;
+}
+
+void RewindManager::consumeSnapshotFromTier(u32 tierIndex)
+{
+    std::deque<std::vector<u8>>& tier = tiers[tierIndex];
+
+    std::vector<u8> snapshot = std::move(tier.front());
+    tier.pop_front();
+
+    emulator.deserializeFromBuffer(snapshot);
+    releaseBuffer(std::move(snapshot));
 }
 
 std::vector<u8> RewindManager::acquireBuffer()
@@ -140,6 +163,6 @@ u32 RewindManager::getNumberOfSavedFrames() const
 {
     u32 total = 0;
     for(u32 i = 0; i < NumberOfTiers; ++i)
-        total += static_cast<u32>(tiers[i].size()) * tierIntervalFrames(i);
+        total += static_cast<u32>(tiers[i].size()) * getTierIntervalFrames(i);
     return total;
 }
