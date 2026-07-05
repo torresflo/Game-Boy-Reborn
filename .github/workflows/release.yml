@@ -1,0 +1,89 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows (MSVC)
+            os: windows-latest
+            binary: build/Release/Game-Boy-Reborn.exe
+            asset: Game-Boy-Reborn-windows-x64.zip
+          - name: Linux (GCC)
+            os: ubuntu-latest
+            binary: build/Game-Boy-Reborn
+            asset: Game-Boy-Reborn-linux-x64.tar.gz
+          - name: macOS (Clang)
+            os: macos-latest
+            binary: build/Game-Boy-Reborn
+            asset: Game-Boy-Reborn-macos-arm64.tar.gz
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      # Same system dependencies as the Build workflow: SFML is built from source via FetchContent and only needs X11/OpenGL/udev from the system on Linux.
+      - name: Install SFML build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgl1-mesa-dev \
+            libx11-dev libxrandr-dev libxcursor-dev libxi-dev \
+            libudev-dev
+
+      - name: Cache CMake dependencies
+        uses: actions/cache@v6
+        with:
+          path: build/_deps
+          key: deps-${{ matrix.os }}-${{ hashFiles('CMakeLists.txt', 'tests/CMakeLists.txt', 'cmake/**') }}
+
+      # No tests
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DGBR_ENABLE_JSON_CPU_TESTS=OFF
+
+      - name: Build
+        run: cmake --build build --config Release --parallel --target Game-Boy-Reborn
+
+      # Add license and readme
+      - name: Stage package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path package | Out-Null
+          Copy-Item "${{ matrix.binary }}" package/
+          Copy-Item LICENSE, README.md package/
+          Compress-Archive -Path package/* -DestinationPath "${{ matrix.asset }}"
+
+      - name: Stage package (Unix)
+        if: runner.os != 'Windows'
+        run: |
+          mkdir -p package
+          cp "${{ matrix.binary }}" package/
+          cp LICENSE README.md package/
+          tar -czf "${{ matrix.asset }}" -C package .
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.asset }}
+          path: ${{ matrix.asset }}
+
+      # Only attach to a Release when the run was triggered by a version tag.
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v3
+        with:
+          files: ${{ matrix.asset }}
