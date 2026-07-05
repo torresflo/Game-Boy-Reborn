@@ -43,6 +43,6 @@ roms/officials/*
 imgui.ini
 DebuggerLayout.ini
 
-# AI
-CLAUDE.md
-GEMINI.md
+# md files
+*.md
+!README.md
